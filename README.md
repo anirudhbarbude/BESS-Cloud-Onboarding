@@ -1,17 +1,13 @@
 # BESS-Cloud-Onboarding
 
 
-rid-Scale Battery (BESS) Cloud Onboarding, Digital Twin and Data Cleaning Pipelines
+Grid-Scale Battery (BESS) Cloud Onboarding and Digital Twin Pipeline
 
-This repository contains two hands-on data engineering and analytics notebooks built around real-world Battery Energy Storage System (BESS) workflows:
-
-01_bess_digital_twin_onboarding.ipynb - Simulates connecting a new 10 MWh German battery storage park to a cloud analytics platform, running automated sensor quality checks, building a relational Digital Twin (Site -> Inverter -> Rack), and detecting early cell voltage imbalance.
-
-02_bess_multi_vendor_data_cleaning.ipynb - Harmonizes messy operational exports from two different battery vendors (mixed kW/MW and Fahrenheit/Celsius units, European vs. UTC timestamps, duplicate rows, text error codes, and sensor dropouts) onto a clean, unified 15-minute timeline.
+This repository contains an end-to-end data engineering and analytics notebook built around real-world Battery Energy Storage System (BESS) onboarding workflows. It simulates connecting a new 10 MWh German battery storage park to a cloud analytics platform, running automated sensor quality checks, building a relational Digital Twin (Site -> Inverter -> Rack), and detecting early cell voltage imbalance.
 
 KEY BATTERY AND ENERGY TERMS USED IN THIS PROJECT
 
-Before diving into the code, here is what the domain terms in these notebooks mean in practice:
+Before diving into the code, here is what the domain terms in this notebook mean in practice:
 
 BESS (Battery Energy Storage System): A large, container-sized rechargeable battery connected to the electrical grid to store excess solar or wind power and discharge it when demand is high.
 
@@ -33,9 +29,9 @@ Cell Voltage Spread (Delta V): The difference (in millivolts) between the highes
 
 Telemetry: Automated sensor measurements streamed continuously from a battery site in the field to the cloud.
 
-HOW PROJECT 1 WORKS: BESS DIGITAL TWIN ONBOARDING AND DATA QUALITY
+HOW THIS PROJECT WORKS (STEP BY STEP)
 
-When a new battery storage site goes online, raw sensor feeds cannot go straight into analytics models because hardware glitches and inconsistent vendor tags will cause false alarms. This notebook walks through the four-stage onboarding workflow:
+When a new battery storage site goes online, raw sensor feeds cannot go straight into analytics models because hardware glitches and inconsistent vendor tags will cause false alarms. This notebook walks through the four-stage cloud onboarding workflow:
 
 Step 1: Raw Cloud Telemetry Ingestion
 
@@ -73,33 +69,9 @@ fact_clean_telemetry: Standardizes raw vendor tags (kW to MW, mV to V) and calcu
 
 Step 4: Safety Diagnostics and Visual Report
 
-Runs a SQL diagnostic query joining the asset hierarchy with clean telemetry.
+Runs a SQL diagnostic query joining the asset hierarchy with clean telemetry, alongside a two-panel visual dashboard.
 
 Key Finding: Automatically isolates a developing cell imbalance warning on RACK_03 (under PCS_02), where cell voltage spread repeatedly breaches the 60 mV balancing threshold while the other three racks remain healthy (12 to 28 mV).
-
-HOW PROJECT 2 WORKS: MULTI-VENDOR TELEMETRY HARMONIZATION
-
-Energy operators frequently manage sites built by different hardware manufacturers, each exporting logs in incompatible formats. This notebook demonstrates how to clean and merge two conflicting vendor datasets into one standardized fleet table:
-
-Step 1: Ingesting Conflicting Raw Vendor Exports
-
-Vendor A (Germany): Logs every 5 minutes, uses European timestamps (DD.MM.YYYY HH:MM), power in kW, decimal SoC (0.0 to 1.0), messy site strings ("  de_munich_01 "), duplicate rows, and a 999,999 kW power spike.
-
-Vendor B (Texas, USA): Logs every 10 minutes, uses ISO UTC timestamps, power in MW, percentage SoC (0 to 100%), temperature in Fahrenheit, and text error strings ("SENSOR_ERR") mixed inside numeric columns.
-
-Step 2: Cleaning, Unit Conversion and Time-Series Alignment (Pandas)
-
-Schema and String Standardization: Maps vendor-specific column names to a unified schema (timestamp, site_id, power_mw, soc_pct, temp_c) and cleans whitespace and casing.
-
-Type Coercion and Outlier Removal: Converts "SENSOR_ERR" strings to NaN, strips physical power spikes (> 10 MW), and removes duplicate timestamps.
-
-Unit Standardization: Converts kW to MW, decimal SoC to %, and Fahrenheit to Celsius.
-
-Resampling and Interpolation: Aligns both the 5-minute and 10-minute streams onto a uniform 15-minute grid and fills sensor gaps using linear interpolation.
-
-Step 3: Unified Fleet Aggregation and Comparison
-
-Merges both cleaned sites and generates an operational summary table alongside aligned active power and cell temperature plots.
 
 TECH STACK AND HOW TO RUN
 
